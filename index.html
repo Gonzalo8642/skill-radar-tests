@@ -113,6 +113,13 @@
     font-size: .72rem; letter-spacing: .04em; text-transform: uppercase;
     color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: .12rem .4rem;
   }
+  /* Monospace rather than uppercase, so the quant tag reads as a filename
+     fragment and does not get mistaken for another harness badge. */
+  .quant {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .7rem; letter-spacing: .02em;
+    color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: .12rem .4rem;
+  }
   .verdict { margin: .55rem 0 0; font-size: .95rem; }
   .verdict.none { color: var(--faint); font-style: italic; }
 
@@ -242,17 +249,31 @@ Pick An aesthetically pleasing theme</p>
   <li><span class="n">6</span><span class="l">runs</span></li>
   <li><span class="n">5</span><span class="l">models</span></li>
   <li><span class="n">2</span><span class="l">harnesses</span></li>
-  <li><span class="n">3</span><span class="l">with written notes</span></li>
+  <li><span class="n">5</span><span class="l">with written notes</span></li>
 </ul>
 
-<h2>The one thing every run got wrong</h2>
+<h2>The thing almost every run got wrong</h2>
 <p class="finding">
-  <strong>&ldquo;Not mobile friendly&rdquo; appears in every run that has notes</strong> &mdash;
-  three for three. It gets its own sentence in the prompt, stated as plainly as everything
-  else. Desktop layout, chart rendering and URL sharing land regularly; the responsive half
-  does not. Of the seven things asked for, it is the one that reliably falls off &mdash;
-  which is exactly what an unengineered prompt is good for catching, because nothing in it
-  nags the model into remembering.
+  <strong>&ldquo;Not mobile friendly&rdquo; is written down for three of the five runs that
+  have notes</strong> &mdash; Glimmer, Ornith on qwen cli, and Qwen 3.8. The fourth, Ornith
+  on omp, never got far enough to judge: it shipped no way to enter data at all. Mobile gets
+  its own sentence in the prompt, stated as plainly as everything else. Desktop layout, chart
+  rendering and URL sharing land regularly; the responsive half does not. Of the seven things
+  asked for, it is the one that reliably falls off &mdash; which is exactly what an
+  unengineered prompt is good for catching, because nothing in it nags the model into
+  remembering.
+</p>
+<p class="finding">
+  <strong>Qwen 3.5 is the exception, and it is specific about how.</strong> It is the only
+  run where the chart can be dragged to edit a skill &mdash; the chart is the input, not just
+  the output. That is the interaction the format is asking for on a phone, and one run out of
+  six found it unprompted.
+</p>
+<p class="finding">
+  Which makes Qwen 3.8 the awkward case: far and away the strongest result here, clearly
+  ahead of 3.6 on everything else, and you still cannot drag its chart. Capability went up
+  and this particular requirement stayed off the list &mdash; so it is not being fixed by
+  models simply getting better.
 </p>
 
 <h2>Runs</h2>
@@ -268,8 +289,9 @@ Pick An aesthetically pleasing theme</p>
     <span class="harness">harness not recorded</span>
     <a class="permalink" href="#qwen35" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
-  <p class="verdict none">No verdict written down for this run.</p>
+  <p class="verdict">&ldquo;The only one-shot result that actually takes advantage of mobile.&rdquo;</p>
   <ul class="notes">
+    <li class="g">You can drag the skill chart around to make edits &mdash; the only run here where that works. It makes the chart the input rather than a picture of the input, which is the thing every other run left on the table.</li>
     <li class="i">The model wrote its own README and aimed the whole build at accessibility &mdash; WCAG 2.2 AA, keyboard navigation, screen-reader support, reduced-motion handling.</li>
     <li class="i">It also shipped <code>accessibility-test.js</code>, an axe-core harness nobody asked for.</li>
     <li class="i">Four files &mdash; among the largest outputs in the set.</li>
@@ -283,8 +305,9 @@ Pick An aesthetically pleasing theme</p>
 
 <div class="run" id="qwen36">
   <div class="run-head">
-    <span class="model">Qwen 3.6</span>
+    <span class="model">Qwen 3.6 35B-A3B</span>
     <span class="harness">harness not recorded</span>
+    <span class="quant">UD-IQ4_NL_XL</span>
     <a class="permalink" href="#qwen36" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict none">No notes and no README &mdash; just the output.</p>
@@ -360,16 +383,25 @@ Pick An aesthetically pleasing theme</p>
 
 <div class="run" id="qwen38">
   <div class="run-head">
-    <span class="model">Qwen 3.8</span>
+    <span class="model">Qwen 3.8 27B</span>
     <span class="harness">qwen cli</span>
+    <span class="quant">UD-Q4_K_XL</span>
     <a class="permalink" href="#qwen38" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
-  <p class="verdict none">No verdict recorded for this run yet.</p>
+  <p class="verdict">&ldquo;A huge leap in intelligence from Qwen 3.6. UI skills are way better &mdash; UI, theme and functionality are all great.&rdquo;</p>
   <ul class="notes">
+    <li class="g">The clearest generational jump on this page. Same prompt, same harness family, and the gap to Qwen 3.6 is not subtle.</li>
+    <li class="g">Much stronger UI instincts than anything above it &mdash; theme, layout and functionality all land.</li>
+    <li class="b">Still not mobile optimized &mdash; the chart cannot be dragged to adjust a skill, which is exactly what Qwen 3.5 got right three versions earlier.</li>
     <li class="i">The model wrote its own full product README &mdash; features, hosting instructions, URL format &mdash; and it is kept here as part of the result.</li>
     <li class="i">Claims four themes (Holo, Ember, Aurora, Royal), a hand-rolled SVG spider chart, an animated foil border, and card state encoded as base64url JSON in the fragment.</li>
     <li class="i">Only run that produced a <code>.verify</code> directory.</li>
   </ul>
+  <p class="meta">In 3,823.6k &middot; Out 58.6k &middot; Ctx 99.7k &middot; 76.1% used</p>
+  <p class="meta">
+    That 76.1% is against the 131,072 tokens it was actually served at, not the
+    262,144 the model supports &mdash; roughly 38% of what it can hold.
+  </p>
   <div class="links">
     <a class="primary" href="./skill-radar-qwen38-qwencli/index.html">Try it live</a>
     <a href="https://github.com/Gonzalo8642/skill-radar-tests/tree/main/skill-radar-qwen38-qwencli">Source</a>
