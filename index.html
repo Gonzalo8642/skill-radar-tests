@@ -86,13 +86,27 @@
     padding: 1.25rem 1.35rem; margin-bottom: 1rem;
     scroll-margin-top: 1.5rem;
   }
-  .run:target { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .run:target, .run.linked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
   .permalink {
-    margin-left: auto; color: var(--faint); text-decoration: none;
-    font-size: .95rem; line-height: 1; padding: .25rem .4rem;
+    margin-left: auto; align-self: center; position: relative; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.9rem; height: 1.9rem; padding: 0;
+    color: var(--faint); text-decoration: none; border-radius: 6px;
+    border: 1px solid transparent; background: none;
     -webkit-tap-highlight-color: transparent;
+    transition: color .15s ease, border-color .15s ease;
   }
-  .permalink:hover { color: var(--accent); }
+  .permalink svg { width: 15px; height: 15px; display: block; pointer-events: none; }
+  .permalink:hover, .permalink:focus-visible { color: var(--accent); border-color: var(--line); }
+  /* Feedback for the copy, since nothing else on the page changes when it lands. */
+  .permalink::after {
+    content: "Copied"; position: absolute; right: 0; bottom: calc(100% + .15rem);
+    font-size: .7rem; line-height: 1.4; letter-spacing: .03em; color: var(--ok);
+    background: var(--card); border: 1px solid var(--line); border-radius: 5px;
+    padding: .1rem .35rem; white-space: nowrap; pointer-events: none;
+    opacity: 0; transform: translateY(.2rem); transition: opacity .15s ease, transform .15s ease;
+  }
+  .permalink.copied::after { opacity: 1; transform: none; }
   .run-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem .6rem; }
   .model { font-size: 1.12rem; font-weight: 640; letter-spacing: -.015em; }
   .harness {
@@ -155,10 +169,22 @@
     .hw dt:first-child { margin-top: 0; }
     .links { gap: .45rem; }
     .links a { flex: 1 1 auto; }
+    .permalink { width: 2.5rem; height: 2.5rem; }
+    .permalink svg { width: 17px; height: 17px; }
   }
 </style>
 </head>
-<body><div class="wrap">
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
 
 <header>
   <h1>Skill Radar</h1>
@@ -240,7 +266,7 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Qwen 3.5</span>
     <span class="harness">harness not recorded</span>
-    <a class="permalink" href="#qwen35" aria-label="Link to this run">#</a>
+    <a class="permalink" href="#qwen35" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict none">No verdict written down for this run.</p>
   <ul class="notes">
@@ -259,7 +285,7 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Qwen 3.6</span>
     <span class="harness">harness not recorded</span>
-    <a class="permalink" href="#qwen36" aria-label="Link to this run">#</a>
+    <a class="permalink" href="#qwen36" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict none">No notes and no README &mdash; just the output.</p>
   <ul class="notes">
@@ -275,7 +301,7 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Glimmer</span>
     <span class="harness">pi agent (omp)</span>
-    <a class="permalink" href="#glimmer" aria-label="Link to this run">#</a>
+    <a class="permalink" href="#glimmer" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;Decent, but worse than qwen.&rdquo;</p>
   <ul class="notes">
@@ -293,7 +319,7 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Ornith 1.0 35B</span>
     <span class="harness">pi agent (omp)</span>
-    <a class="permalink" href="#ornith1-omp" aria-label="Link to this run">#</a>
+    <a class="permalink" href="#ornith1-omp" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;Not great.&rdquo;</p>
   <ul class="notes">
@@ -314,7 +340,7 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Ornith 1.0 35B</span>
     <span class="harness">qwen cli</span>
-    <a class="permalink" href="#ornith1-qwencli" aria-label="Link to this run">#</a>
+    <a class="permalink" href="#ornith1-qwencli" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;Way better on qwen cli than pi agent (omp).&rdquo;</p>
   <ul class="notes">
@@ -336,7 +362,7 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Qwen 3.8</span>
     <span class="harness">qwen cli</span>
-    <a class="permalink" href="#qwen38" aria-label="Link to this run">#</a>
+    <a class="permalink" href="#qwen38" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict none">No verdict recorded for this run yet.</p>
   <ul class="notes">
@@ -356,5 +382,116 @@ Pick An aesthetically pleasing theme</p>
   <a href="https://github.com/Gonzalo8642/skill-radar-tests">Source on GitHub</a>
 </footer>
 
-</div></body>
+</div>
+
+<!--
+  The permalinks are plain <a href="#id"> and work with this script deleted; everything
+  below is upgrade-only. Two things it buys:
+
+  1. A deterministic jump. Loading /#qwen38 over the network can land the browser's
+     built-in fragment scroll before layout settles, and the smooth-scroll above then
+     swallows the correction — so the anchor looks broken on the live site while working
+     off disk, where the page paints before the scroll is attempted. Re-running the jump
+     after load, explicitly non-smooth, is the fix.
+  2. Copy-to-clipboard on the icon, so a run can be shared without hunting the URL bar.
+
+  Kept host-agnostic like the rest of the page: the copied URL is derived from
+  location.href, never assembled from an assumed origin or path (location.origin is the
+  string "null" under file://).
+-->
+<script>
+(function () {
+  var runs = document.querySelectorAll('.run[id]');
+
+  function target() {
+    var raw = location.hash.slice(1);
+    if (!raw) return null;
+    try { raw = decodeURIComponent(raw); } catch (e) { /* leave it as-is */ }
+    return document.getElementById(raw);
+  }
+
+  // :target does not re-fire for a replaceState hash change, so carry the highlight here.
+  function highlight(el) {
+    for (var i = 0; i < runs.length; i++) runs[i].classList.remove('linked');
+    if (el) el.classList.add('linked');
+  }
+
+  function jump() {
+    var el = target();
+    if (!el) return;
+    // Explicitly instant: a smooth scroll here is what gets cancelled mid-load.
+    try { el.scrollIntoView({ behavior: 'auto', block: 'start' }); }
+    catch (e) { el.scrollIntoView(true); }
+    highlight(el);
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length); // iOS Safari ignores select() alone
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      // Falls back rather than failing: the async API rejects outright in a few
+      // contexts (permission denied, some in-app webviews) where execCommand still works.
+      return navigator.clipboard.writeText(text).catch(function () {
+        return legacyCopy(text) ? undefined : Promise.reject();
+      });
+    }
+    return legacyCopy(text) ? Promise.resolve() : Promise.reject();
+  }
+
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('.permalink');
+    if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
+    ev.preventDefault();
+
+    var id = a.getAttribute('href').slice(1);
+    var el = document.getElementById(id);
+    var url = location.href.split('#')[0] + '#' + id;
+
+    if (el) {
+      highlight(el);
+      el.scrollIntoView({ block: 'nearest' });
+    }
+    if (history.replaceState) history.replaceState(null, '', url);
+    else location.hash = id;
+
+    copy(url).then(function () {
+      a.classList.add('copied');
+      setTimeout(function () { a.classList.remove('copied'); }, 1500);
+    }, function () {
+      // Clipboard refused (insecure context, permissions). The URL bar now holds the
+      // link either way, so leave the page alone rather than claiming a copy happened.
+    });
+  });
+
+  window.addEventListener('hashchange', function () { highlight(target()); });
+
+  jump();
+
+  // Re-assert once everything has settled — but not if the reader has already moved,
+  // since yanking them back to the anchor would be worse than the bug being fixed.
+  var moved = false;
+  var settling = true;
+  addEventListener('wheel', function () { if (settling) moved = true; }, { passive: true });
+  addEventListener('touchmove', function () { if (settling) moved = true; }, { passive: true });
+  addEventListener('keydown', function () { if (settling) moved = true; });
+  addEventListener('load', function () {
+    if (!moved) jump();
+    settling = false;
+  });
+})();
+</script>
+
+</body>
 </html>
