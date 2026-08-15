@@ -17,19 +17,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Skill Radar — one prompt, many models</title>
+<!--
+  Runs before the stylesheet so a stored choice is applied pre-paint. Inline and
+  synchronous on purpose: deferring it produces a flash of the system theme.
+-->
+<script>
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) { /* private mode — fall back to the system preference */ }
+</script>
 <style>
+  /* Three states, not two: no data-theme attribute means "follow the system",
+     which is what every visitor gets until they press the toggle. The dark
+     palette is therefore written twice — once for the system preference and
+     once for an explicit choice. Keep the two blocks in sync. */
   :root {
     --bg: #fbfaf7; --fg: #1a1813; --muted: #6d6a61; --faint: #928f85;
     --card: #ffffff; --line: #e6e3da; --accent: #b4552d; --ok: #2f7d4f; --bad: #a8412c;
     --code-bg: #f3f1ea;
+    color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #15140f; --fg: #f2f0e9; --muted: #9d9a8f; --faint: #7a776d;
       --card: #1d1c15; --line: #2e2c23; --accent: #e08a5f; --ok: #6bbd8a; --bad: #e0705a;
       --code-bg: #211f18;
+      color-scheme: dark;
     }
   }
+  :root[data-theme="dark"] {
+    --bg: #15140f; --fg: #f2f0e9; --muted: #9d9a8f; --faint: #7a776d;
+    --card: #1d1c15; --line: #2e2c23; --accent: #e08a5f; --ok: #6bbd8a; --bad: #e0705a;
+    --code-bg: #211f18;
+    color-scheme: dark;
+  }
+  .theme-toggle {
+    position: fixed; z-index: 10;
+    top: .9rem; right: .9rem;
+    top: max(.9rem, env(safe-area-inset-top));
+    right: max(.9rem, env(safe-area-inset-right));
+    width: 2.5rem; height: 2.5rem; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--faint); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle svg { width: 16px; height: 16px; display: block; pointer-events: none; }
+  .theme-toggle[hidden] { display: none; }
+
+  /* Show the icon for the theme the button switches TO. The auto case keys off
+     the media query; the two explicit cases come last so a choice wins. */
+  .theme-toggle .i-sun { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .i-moon { display: none; }
+    :root:not([data-theme="light"]) .theme-toggle .i-sun { display: block; }
+  }
+  :root[data-theme="dark"] .theme-toggle .i-moon { display: none; }
+  :root[data-theme="dark"] .theme-toggle .i-sun { display: block; }
+  :root[data-theme="light"] .theme-toggle .i-moon { display: block; }
+  :root[data-theme="light"] .theme-toggle .i-sun { display: none; }
+
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   @media (prefers-reduced-motion: no-preference) {
@@ -88,7 +138,7 @@
   }
   .run:target, .run.linked { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
   .permalink {
-    margin-left: auto; align-self: center; position: relative; flex: none;
+    align-self: center; position: relative; flex: none;
     display: inline-flex; align-items: center; justify-content: center;
     width: 1.9rem; height: 1.9rem; padding: 0;
     color: var(--faint); text-decoration: none; border-radius: 6px;
@@ -108,6 +158,12 @@
   }
   .permalink.copied::after { opacity: 1; transform: none; }
   .run-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem .6rem; }
+  /* Takes the auto margin that used to sit on .permalink, so the date and the
+     icon travel together at the right edge. */
+  .when {
+    margin-left: auto; align-self: center;
+    font-size: .78rem; color: var(--faint); font-variant-numeric: tabular-nums;
+  }
   .model { font-size: 1.12rem; font-weight: 640; letter-spacing: -.015em; }
   .harness {
     font-size: .72rem; letter-spacing: .04em; text-transform: uppercase;
@@ -189,7 +245,22 @@
     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
   </symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+  </symbol>
 </svg>
+
+<!-- hidden until the script confirms JS: without it the button cannot do anything -->
+<button class="theme-toggle" type="button" hidden aria-label="Switch theme">
+  <svg class="i-moon"><use href="#i-moon"/></svg>
+  <svg class="i-sun"><use href="#i-sun"/></svg>
+</button>
 
 <div class="wrap">
 
@@ -241,7 +312,8 @@ Pick An aesthetically pleasing theme</p>
   Every run on this page came off that one card &mdash; nothing here touched a hosted API.
   The 24&nbsp;GB of VRAM is the real constraint: each model is quantized to fit it, so what
   is being measured is not the model at full precision but the version of it that actually
-  runs at home on one GPU.
+  runs at home on one GPU. Where the quant is known it is on the card, because it is part of
+  the result &mdash; the same model at a different quant is a different answer.
 </p>
 
 <h2>So far</h2>
@@ -280,17 +352,20 @@ Pick An aesthetically pleasing theme</p>
 <p class="section-note">
   Each folder holds only what the model produced. My notes live here, on this page, so the
   output stays uncontaminated &mdash; where a README still sits in a folder, the model wrote
-  it, and it is part of the result rather than commentary on it.
+  it, and it is part of the result rather than commentary on it. Oldest first, which is very
+  nearly a year end to end: the first run is August 2025, the most recent August 2026.
 </p>
 
 <div class="run" id="qwen35">
   <div class="run-head">
     <span class="model">Qwen 3.5</span>
     <span class="harness">harness not recorded</span>
+    <time class="when" datetime="2025-08-16">2025-08-16</time>
     <a class="permalink" href="#qwen35" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;The only one-shot result that actually takes advantage of mobile.&rdquo;</p>
   <ul class="notes">
+    <li class="i">The oldest run here by a long way, and the only one with no quant on its card: it predates the deployment history that records what everything else was served at, so the exact build is not recoverable.</li>
     <li class="g">You can drag the skill chart around to make edits &mdash; the only run here where that works. It makes the chart the input rather than a picture of the input, which is the thing every other run left on the table.</li>
     <li class="i">The model wrote its own README and aimed the whole build at accessibility &mdash; WCAG 2.2 AA, keyboard navigation, screen-reader support, reduced-motion handling.</li>
     <li class="i">It also shipped <code>accessibility-test.js</code>, an axe-core harness nobody asked for.</li>
@@ -307,7 +382,8 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Qwen 3.6 35B-A3B</span>
     <span class="harness">harness not recorded</span>
-    <span class="quant">UD-IQ4_NL_XL</span>
+    <span class="quant">UD-Q4_K_M</span>
+    <time class="when" datetime="2026-04-16">2026-04-16</time>
     <a class="permalink" href="#qwen36" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict none">No notes and no README &mdash; just the output.</p>
@@ -320,32 +396,17 @@ Pick An aesthetically pleasing theme</p>
   </div>
 </div>
 
-<div class="run" id="glimmer">
-  <div class="run-head">
-    <span class="model">Glimmer</span>
-    <span class="harness">pi agent (omp)</span>
-    <a class="permalink" href="#glimmer" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
-  </div>
-  <p class="verdict">&ldquo;Decent, but worse than qwen.&rdquo;</p>
-  <ul class="notes">
-    <li class="g">Copy link works.</li>
-    <li class="b">Not mobile friendly.</li>
-    <li class="b">Visually, the text input boxes are not decorated.</li>
-  </ul>
-  <div class="links">
-    <a class="primary" href="./skill-radar-glimmer-omp/index.html">Try it live</a>
-    <a href="https://github.com/Gonzalo8642/skill-radar-tests/tree/main/skill-radar-glimmer-omp">Source</a>
-  </div>
-</div>
-
 <div class="run" id="ornith1-omp">
   <div class="run-head">
     <span class="model">Ornith 1.0 35B</span>
     <span class="harness">pi agent (omp)</span>
+    <span class="quant">IQ4_NL</span>
+    <time class="when" datetime="2026-06-28T08:02">2026-06-28 08:02</time>
     <a class="permalink" href="#ornith1-omp" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;Not great.&rdquo;</p>
   <ul class="notes">
+    <li class="i">Not a Qwen release, but downstream of one: an agentic-coding RL fine-tune of the Qwen 3.5 35B MoE, which makes it a size-and-architecture match for the Qwen runs above.</li>
     <li class="g">Fast, and the response was not overly long.</li>
     <li class="b">The generated URL had a username baked into it &mdash; <code>dave</code> &mdash; and the link did not work because of it.</li>
     <li class="b">The page looked good but offered no way to enter information. The prompt only mentioned sliders, so the model appears to have assumed a fixed skill list.</li>
@@ -363,6 +424,8 @@ Pick An aesthetically pleasing theme</p>
   <div class="run-head">
     <span class="model">Ornith 1.0 35B</span>
     <span class="harness">qwen cli</span>
+    <span class="quant">IQ4_NL</span>
+    <time class="when" datetime="2026-06-28T08:12">2026-06-28 08:12</time>
     <a class="permalink" href="#ornith1-qwencli" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;Way better on qwen cli than pi agent (omp).&rdquo;</p>
@@ -375,9 +438,33 @@ Pick An aesthetically pleasing theme</p>
     <li class="b">Not mobile friendly.</li>
   </ul>
   <p class="meta">In 162.5k &middot; Out 7.3k &middot; Ctx 25.9k &middot; 10% used</p>
+  <p class="meta">
+    Ten minutes after the omp run above, same model, same day &mdash; so the gap between
+    these two really is the harness and not a change in anything else.
+  </p>
   <div class="links">
     <a class="primary" href="./skill-radar-ornith1-qwencli/index.html">Try it live</a>
     <a href="https://github.com/Gonzalo8642/skill-radar-tests/tree/main/skill-radar-ornith1-qwencli">Source</a>
+  </div>
+</div>
+
+<div class="run" id="glimmer">
+  <div class="run-head">
+    <span class="model">Muse Glimmer 30B</span>
+    <span class="harness">pi agent (omp)</span>
+    <span class="quant">UD-Q4_K_XL</span>
+    <time class="when" datetime="2026-08-12">2026-08-12</time>
+    <a class="permalink" href="#glimmer" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
+  </div>
+  <p class="verdict">&ldquo;Decent, but worse than qwen.&rdquo;</p>
+  <ul class="notes">
+    <li class="g">Copy link works.</li>
+    <li class="b">Not mobile friendly.</li>
+    <li class="b">Visually, the text input boxes are not decorated.</li>
+  </ul>
+  <div class="links">
+    <a class="primary" href="./skill-radar-glimmer-omp/index.html">Try it live</a>
+    <a href="https://github.com/Gonzalo8642/skill-radar-tests/tree/main/skill-radar-glimmer-omp">Source</a>
   </div>
 </div>
 
@@ -386,6 +473,7 @@ Pick An aesthetically pleasing theme</p>
     <span class="model">Qwen 3.8 27B</span>
     <span class="harness">qwen cli</span>
     <span class="quant">UD-Q4_K_XL</span>
+    <time class="when" datetime="2026-08-14">2026-08-14</time>
     <a class="permalink" href="#qwen38" title="Copy link to this run" aria-label="Copy link to this run"><svg><use href="#i-link"/></svg></a>
   </div>
   <p class="verdict">&ldquo;A huge leap in intelligence from Qwen 3.6. UI skills are way better &mdash; UI, theme and functionality are all great.&rdquo;</p>
@@ -410,7 +498,9 @@ Pick An aesthetically pleasing theme</p>
 </div>
 
 <footer>
-  Ordered by model, not by date &mdash; run dates are not recorded in the repo.
+  Ordered oldest to newest. The dates come from each folder&rsquo;s file timestamps, not from
+  git &mdash; every run was committed here at once, so the history records when they were
+  collected rather than when they were produced.
   <a href="https://github.com/Gonzalo8642/skill-radar-tests">Source on GitHub</a>
 </footer>
 
@@ -433,6 +523,39 @@ Pick An aesthetically pleasing theme</p>
 -->
 <script>
 (function () {
+  // ── Theme toggle ────────────────────────────────────────────────────────
+  var root = document.documentElement;
+  var toggle = document.querySelector('.theme-toggle');
+  var systemDark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+
+  function activeTheme() {
+    return root.getAttribute('data-theme') ||
+      (systemDark && systemDark.matches ? 'dark' : 'light');
+  }
+
+  function label() {
+    toggle.setAttribute('aria-label',
+      activeTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+
+  if (toggle) {
+    toggle.hidden = false;
+    label();
+    toggle.addEventListener('click', function () {
+      var next = activeTheme() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
+      label();
+    });
+    // Only relabel on a system flip while still following the system.
+    if (systemDark && systemDark.addEventListener) {
+      systemDark.addEventListener('change', function () {
+        if (!root.getAttribute('data-theme')) label();
+      });
+    }
+  }
+
+  // ── Permalinks ──────────────────────────────────────────────────────────
   var runs = document.querySelectorAll('.run[id]');
 
   function target() {
