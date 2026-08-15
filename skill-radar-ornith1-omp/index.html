@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Radar - Trading Card</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #2d2d44, #1f1f35);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(138, 43, 226, 0.1) 40%,
+                rgba(0, 255, 255, 0.1) 50%,
+                rgba(255, 215, 0, 0.1) 60%,
+                transparent 70%
+            );
+            animation: holoShift 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes holoShift {
+            0%, 100% { transform: translate(-10%, -10%) rotate(0deg); }
+            50% { transform: translate(10%, 10%) rotate(180deg); }
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+            margin-bottom: 10px;
+        }
+
+        .player-name {
+            font-size: 1.8rem;
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .player-title {
+            font-size: 1rem;
+            color: #a0a0b8;
+            font-style: italic;
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .chart-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .skills-editor {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .skill-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .skill-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .skill-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .skill-name {
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .skill-value {
+            color: #48dbfb;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #48dbfb, #0abde3);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(72, 219, 251, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #48dbfb, #0abde3);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(72, 219, 251, 0.5);
+        }
+
+        .card-footer {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .share-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .share-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .share-btn:active {
+            transform: translateY(0);
+        }
+
+        .url-display {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #a0a0b8;
+            word-break: break-all;
+            display: none;
+        }
+
+        .url-display.show {
+            display: block;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #feca57;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #a0a0b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 20px;
+            }
+
+            .card-title {
+                font-size: 2rem;
+            }
+
+            .player-name {
+                font-size: 1.5rem;
+            }
+
+            .skills-editor {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="card-header">
+            <h1 class="card-title">⚔️ Skill Radar</h1>
+            <div class="player-name" contenteditable="true" id="playerName">Enter Your Name</div>
+            <div class="player-title" contenteditable="true" id="playerTitle">Your Title Here</div>
+        </div>
+
+        <div class="card-content">
+            <div class="stats-row">
+                <div class="stat">
+                    <div class="stat-value" id="totalSkills">0</div>
+                    <div class="stat-label">Skills</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="avgLevel">0</div>
+                    <div class="stat-label">Avg Level</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="maxLevel">0</div>
+                    <div class="stat-label">Max Level</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="radarChart"></canvas>
+            </div>
+
+            <div class="skills-editor" id="skillsEditor"></div>
+
+            <div class="card-footer">
+                <button class="share-btn" onclick="toggleShare()">📤 Share Card</button>
+                <div class="url-display" id="urlDisplay"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_SKILLS = [
+            'Strength', 'Intelligence', 'Charisma', 'Dexterity', 
+            'Wisdom', 'Constitution', 'Creativity', 'Leadership',
+            'Speed', 'Endurance'
+        ];
+
+        let chart;
+        let skillsData = {};
+
+        function initChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: Object.keys(skillsData),
+                    datasets: [{
+                        label: 'Skill Level',
+                        data: Object.values(skillsData),
+                        backgroundColor: 'rgba(72, 219, 251, 0.2)',
+                        borderColor: '#48dbfb',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#ff6b6b',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#ff6b6b'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                stepSize: 2,
+                                color: '#a0a0b8',
+                                backdropColor: 'transparent'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            angleLines: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            pointLabels: {
+                                color: '#fff',
+                                font: {
+                                    size: 12,
+                                    weight: '600'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadFromURL() {
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                try {
+                    const decoded = JSON.parse(atob(hash));
+                    if (decoded.name) document.getElementById('playerName').textContent = decoded.name;
+                    if (decoded.title) document.getElementById('playerTitle').textContent = decoded.title;
+                    if (decoded.skills) skillsData = decoded.skills;
+                    return true;
+                } catch (e) {
+                    console.error('Failed to parse URL data:', e);
+                }
+            }
+            return false;
+        }
+
+        function saveToURL() {
+            const data = {
+                name: document.getElementById('playerName').textContent,
+                title: document.getElementById('playerTitle').textContent,
+                skills: skillsData
+            };
+            const encoded = btoa(JSON.stringify(data));
+            window.location.hash = encoded;
+            return window.location.href;
+        }
+
+        function updateStats() {
+            const values = Object.values(skillsData);
+            const total = values.length;
+            const avg = total > 0 ? (values.reduce((a, b) => a + b, 0) / total).toFixed(1) : 0;
+            const max = total > 0 ? Math.max(...values) : 0;
+
+            document.getElementById('totalSkills').textContent = total;
+            document.getElementById('avgLevel').textContent = avg;
+            document.getElementById('maxLevel').textContent = max;
+        }
+
+        function updateChart() {
+            chart.data.labels = Object.keys(skillsData);
+            chart.data.datasets[0].data = Object.values(skillsData);
+            chart.update();
+            updateStats();
+        }
+
+        function createSkillInputs() {
+            const editor = document.getElementById('skillsEditor');
+            editor.innerHTML = '';
+
+            Object.entries(skillsData).forEach(([name, value]) => {
+                const item = document.createElement('div');
+                item.className = 'skill-item';
+                
+                item.innerHTML = `
+                    <div class="skill-label">
+                        <span class="skill-name">${name}</span>
+                        <span class="skill-value">${value}</span>
+                    </div>
+                    <input type="range" min="0" max="10" value="${value}" 
+                           oninput="updateSkill('${name}', this.value)">
+                `;
+                
+                editor.appendChild(item);
+            });
+        }
+
+        function updateSkill(name, value) {
+            skillsData[name] = parseInt(value);
+            updateChart();
+        }
+
+        function toggleShare() {
+            const urlDisplay = document.getElementById('urlDisplay');
+            urlDisplay.classList.toggle('show');
+            
+            if (urlDisplay.classList.contains('show')) {
+                const url = saveToURL();
+                urlDisplay.textContent = url;
+                
+                navigator.clipboard.writeText(url).then(() => {
+                    urlDisplay.textContent += ' ✓ Copied!';
+                }).catch(() => {
+                    urlDisplay.textContent += ' (Copy manually)';
+                });
+            }
+        }
+
+        // Initialize
+        if (!loadFromURL()) {
+            DEFAULT_SKILLS.forEach(skill => {
+                skillsData[skill] = 5;
+            });
+        }
+
+        initChart();
+        createSkillInputs();
+    </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build a skill radar trading card and share it with a single link. 100% static — the URL is the data.">
+  <title>Skill Radar — Build &amp; share your skill card</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 94,50 50,94 6,50' fill='%23a78bfa'/%3E%3Cpolygon points='50,26 74,50 50,74 26,50' fill='%2322d3ee'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- ============ CARD VIEW (shared links land here) ============ -->
+  <main id="card-view" class="view" hidden>
+    <div class="card-stage" id="card-stage"></div>
+    <div class="card-actions">
+      <button type="button" class="btn btn--primary" id="btn-copy-card">Copy share link</button>
+      <button type="button" class="btn btn--ghost" id="btn-edit-card">Edit card</button>
+      <button type="button" class="btn btn--ghost" id="btn-new-card">New card</button>
+    </div>
+    <p class="status" id="card-copy-status" role="status"></p>
+    <p class="share-note">This link contains the entire card — no server, no account, no tracking. Send it anywhere.</p>
+  </main>
+
+  <!-- ============ EDITOR VIEW ============ -->
+  <main id="editor-view" class="view" hidden>
+    <header class="editor-header">
+      <div class="logo"><span class="logo__diamond" aria-hidden="true">◆</span> SKILL&nbsp;RADAR</div>
+      <span class="logo__tag">trading cards for your skills</span>
+    </header>
+
+    <div class="editor-layout">
+      <section class="panel form-panel" aria-label="Card builder">
+        <h1>Build your skill card</h1>
+        <p class="sub">Rate each skill from 1 to 10, then copy the link — it carries everything.</p>
+
+        <div class="field">
+          <label class="label" for="f-name">Name</label>
+          <input type="text" id="f-name" class="text-input" maxlength="40" placeholder="Your name" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="field">
+          <label class="label" for="f-title">Title / role</label>
+          <input type="text" id="f-title" class="text-input" maxlength="60" placeholder="e.g. Full-Stack Developer" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="field">
+          <div class="skills-head">
+            <span class="label" id="skills-label">Skills</span>
+            <button type="button" class="btn btn--small" id="btn-add-skill">+ Add skill</button>
+          </div>
+          <div id="skill-rows" role="list" aria-labelledby="skills-label"></div>
+          <p class="hint">3–8 skills make the prettiest radar. Max 12.</p>
+        </div>
+
+        <div class="field">
+          <span class="label" id="theme-label">Theme</span>
+          <div class="swatches" role="group" aria-labelledby="theme-label" id="theme-swatches">
+            <button type="button" class="swatch" data-theme="holo"   aria-pressed="true"  aria-label="Holo theme"   title="Holo"></button>
+            <button type="button" class="swatch" data-theme="ember"   aria-pressed="false" aria-label="Ember theme"  title="Ember"></button>
+            <button type="button" class="swatch" data-theme="aurora"  aria-pressed="false" aria-label="Aurora theme" title="Aurora"></button>
+            <button type="button" class="swatch" data-theme="royal"   aria-pressed="false" aria-label="Royal theme"  title="Royal"></button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn--primary" id="btn-copy-editor">Copy share link</button>
+          <button type="button" class="btn btn--ghost" id="btn-view-card">View card →</button>
+        </div>
+        <p class="status" id="editor-copy-status" role="status"></p>
+      </section>
+
+      <section class="panel preview-panel" aria-label="Live preview">
+        <div class="preview-head">
+          <span class="label">Live preview</span>
+          <span class="preview-badge" id="preview-badge">updates as you type</span>
+        </div>
+        <div class="card-stage card-stage--preview" id="preview-stage"></div>
+      </section>
+    </div>
+  </main>
+
+  <noscript>
+    <p style="text-align:center;color:#eef0f8;font-family:sans-serif;padding:40px">
+      Skill Radar needs JavaScript to build and share cards.
+    </p>
+  </noscript>
+
+  <script src="app.js"></script>
+</body>
+</html>

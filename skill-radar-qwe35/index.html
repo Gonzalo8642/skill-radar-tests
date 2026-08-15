@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessible Skills Radar Chart</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <header role="banner">
+        <h1>Skills Radar Chart</h1>
+        <nav role="navigation" aria-label="Main navigation">
+            <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+                <span class="theme-icon" aria-hidden="true">🌙</span>
+            </button>
+            <button id="help-button" class="help-button" aria-label="Show keyboard shortcuts">
+                <span aria-hidden="true">?</span>
+            </button>
+        </nav>
+    </header>
+
+    <main id="main-content" role="main">
+        <div class="container">
+            <section class="chart-section" aria-labelledby="chart-heading">
+                <h2 id="chart-heading">Skills Radar Chart</h2>
+                
+                <figure class="chart-container">
+                    <figcaption id="chart-description">
+                        Interactive radar chart showing skill levels from 0 to 10. 
+                        Use keyboard navigation or mouse to adjust values.
+                    </figcaption>
+                    
+                    <div class="chart-wrapper">
+                        <svg id="radar-chart" class="radar-chart" 
+                             role="img" 
+                             aria-labelledby="chart-heading" 
+                             aria-describedby="chart-description chart-summary"
+                             viewBox="0 0 800 600"
+                             preserveAspectRatio="xMidYMid meet">
+                        </svg>
+                    </div>
+                    
+                    <div id="chart-summary" class="sr-only" aria-live="polite">
+                        Current skills summary will appear here
+                    </div>
+                </figure>
+            </section>
+
+            <section class="controls-section" aria-labelledby="controls-heading">
+                <h2 id="controls-heading">Skill Controls</h2>
+                
+                <div class="controls-grid">
+                    <div class="skill-sliders" id="skill-sliders" role="group" aria-labelledby="controls-heading">
+                        <!-- Skill sliders will be dynamically generated -->
+                    </div>
+                    
+                    <div class="skill-management">
+                        <h3>Manage Skills</h3>
+                        <form id="add-skill-form" class="add-skill-form">
+                            <label for="new-skill-name">Add new skill:</label>
+                            <div class="input-group">
+                                <input type="text" 
+                                       id="new-skill-name" 
+                                       name="skillName" 
+                                       required 
+                                       maxlength="50"
+                                       pattern="[a-zA-Z0-9\s\-\+\#\.\/]{1,50}"
+                                       aria-describedby="skill-name-help"
+                                       placeholder="e.g., JavaScript">
+                                <button type="submit" aria-describedby="skill-name-help">Add</button>
+                            </div>
+                            <div id="skill-name-help" class="help-text">
+                                Enter a skill name (max 50 chars, letters/numbers/spaces only). Max 20 skills total.
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section class="share-section" aria-labelledby="share-heading">
+                <h2 id="share-heading">Share Your Skills</h2>
+                
+                <div class="share-controls">
+                    <button id="generate-link" class="share-button">Generate Shareable Link</button>
+                    <button id="copy-link" class="copy-button" disabled>Copy Link</button>
+                </div>
+                
+                <div class="share-url-container" id="share-url-container" style="display: none;">
+                    <label for="share-url">Shareable URL:</label>
+                    <div class="url-input-group">
+                        <input type="text" id="share-url" readonly class="share-url-input" aria-describedby="share-url-help">
+                        <button id="copy-url-button" class="copy-url-button" aria-label="Copy URL to clipboard">📋</button>
+                    </div>
+                    <div id="share-url-help" class="help-text">
+                        Share this link to let others view your skills radar chart
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer role="contentinfo">
+    </footer>
+
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal" role="dialog" aria-labelledby="help-title" aria-hidden="true">
+        <div class="modal-content">
+            <header class="modal-header">
+                <h2 id="help-title">Keyboard Shortcuts</h2>
+                <button id="close-help" class="close-button" aria-label="Close help dialog">&times;</button>
+            </header>
+            <div class="modal-body">
+                <dl class="shortcuts-list">
+                    <dt>Arrow Keys</dt>
+                    <dd>Navigate between chart points</dd>
+                    
+                    <dt>+ / Page Up</dt>
+                    <dd>Increase selected skill value</dd>
+                    
+                    <dt>- / Page Down</dt>
+                    <dd>Decrease selected skill value</dd>
+                    
+                    <dt>Enter</dt>
+                    <dd>Confirm value change</dd>
+                    
+                    <dt>Tab</dt>
+                    <dd>Move between interface elements</dd>
+                    
+                    <dt>Escape</dt>
+                    <dd>Close dialogs or cancel operations</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

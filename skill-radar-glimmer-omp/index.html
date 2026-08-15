@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Skill Radar Card</title>
+<style>
+:root{
+  --bg:#0b1020;
+  --card:#111a33;
+  --card-border:#2a3a6a;
+  --text:#e8ecff;
+  --muted:#9aa3c7;
+  --accent:#7aa2ff;
+  --accent2:#a78bfa;
+  --grid:#1e2a4f;
+  --radius:24px;
+  --shadow:0 20px 60px rgba(0,0,0,.45);
+  --font:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:var(--font);
+  background: radial-gradient(1200px 800px at 20% -10%, #1a2450 0%, transparent 60%),
+              radial-gradient(1000px 600px at 100% 0%, #1f2a5a 0%, transparent 55%),
+              var(--bg);
+  color:var(--text);
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+}
+.wrap{width:100%;max-width:1200px;display:grid;gap:24px;grid-template-columns:1fr;align-items:start}
+@media(min-width:980px){.wrap{grid-template-columns:1.1fr .9fr}}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+  border:1px solid var(--card-border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:28px;
+  backdrop-filter:blur(12px);
+}
+.card h1{margin:0 0 8px;font-weight:700;letter-spacing:.2px;font-size:28px}
+.subtitle{color:var(--muted);margin:0 0 20px}
+.radar-wrap{display:grid;place-items:center;padding:12px}
+canvas{width:100%;max-width:520px;height:auto;display:block}
+.meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.badge{background:rgba(122,162,255,.12);color:var(--accent);border:1px solid rgba(122,162,255,.35);padding:6px 10px;border-radius:999px;font-size:12px}
+button, .btn{
+  background:linear-gradient(180deg,var(--accent),var(--accent2));
+  color:white;border:none;padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;
+  transition:transform .08s ease, opacity .2s;
+}
+button:hover{transform:translateY(-1px)}
+button.secondary{background:transparent;border:1px solid var(--card-border);color:var(--text)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.input, select, textarea{
+  background:#0e1430;border:1px solid #243060;color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;
+  width:100%;
+}
+.skill-row{display:grid;grid-template-columns:1fr 120px 90px auto;gap:8px;align-items:center;margin:8px 0}
+.skill-row input[type="text"]{width:100%}
+.skill-row input[type="range"]{width:100%}
+.skill-row .val{min-width:36px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.name-block{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.name-block input{flex:1}
+footer{color:var(--muted);font-size:12px;margin-top:18px}
+@media(max-width:640px){
+  .skill-row{grid-template-columns:1fr 1fr;grid-template-areas:"name name" "range val del"}
+  .skill-row input[type="text"]{grid-area:name}
+  .skill-row input[type="range"]{grid-area:range}
+  .skill-row .val{grid-area:val}
+  .skill-row button{grid-area:del}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Skill Radar Card</h1>
+    <p class="subtitle">Jot skills, set proficiency, share a static trading-card link.</p>
+    <div class="radar-wrap">
+      <canvas id="radar" width="520" height="520"></canvas>
+    </div>
+    <div class="meta">
+      <span class="badge" id="skillCount">0 skills</span>
+      <span class="badge" id="avgBadge">Avg —</span>
+      <div class="row">
+        <button id="shareBtn" class="btn">Copy Link</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+        <button id="downloadBtn" class="secondary">Save PNG</button>
+      </div>
+    </div>
+    <footer>URL contains all data. No server needed.</footer>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Edit Card</h2>
+    <div class="name-block">
+      <input id="nameInput" class="input" placeholder="Your name" />
+      <button id="addSkillBtn" class="btn">+ Skill</button>
+    </div>
+    <div id="skillsList"></div>
+    <div class="hint">Tip: skills with same name are merged. Values 0–100.</div>
+    <div class="tools">
+      <button id="shuffleBtn" class="secondary">Randomize Demo</button>
+      <button id="clearBtn" class="secondary">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const nameInput = $('#nameInput');
+const skillsList = $('#skillsList');
+const canvas = $('#radar');
+const ctx = canvas.getContext('2d');
+const skillCountEl = $('#skillCount');
+const avgBadge = $('#avgBadge');
+
+let state = {
+  name: '',
+  skills: [] // {name, value}
+};
+
+function loadFromURL(){
+  try{
+    const hash = location.hash.slice(1);
+    if(!hash) return;
+    const decoded = atob(hash);
+    state = JSON.parse(decoded);
+  }catch(e){
+    try{
+      const params = new URLSearchParams(location.search);
+      const data = params.get('d');
+      if(data){
+        state = JSON.parse(decodeURIComponent(data));
+      }
+    }catch{}
+  }
+  if(!state.skills) state.skills = [];
+  if(!state.name) state.name = '';
+}
+function saveToURL(){
+  const json = JSON.stringify(state);
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  location.hash = b64;
+  history.replaceState(null,'',location.pathname+'#'+b64);
+}
+function normalize(){
+  // unique names, clamp values
+  const map = new Map();
+  state.skills.forEach(s=>{
+    const name = s.name.trim();
+    if(!name) return;
+    const v = Math.max(0, Math.min(100, Number(s.value)||0));
+    if(map.has(name)){
+      map.set(name, Math.round((map.get(name)+v)/2));
+    }else map.set(name, v);
+  });
+  state.skills = Array.from(map.entries()).map(([name,value])=>({name,value}));
+}
+function renderForm(){
+  nameInput.value = state.name || '';
+  skillsList.innerHTML = '';
+  state.skills.forEach((s,i)=>{
+    const row = document.createElement('div');
+    row.className = 'skill-row';
+    row.innerHTML = `
+      <input type="text" value="${escapeHtml(s.name)}" data-i="${i}" data-k="name" />
+      <input type="range" min="0" max="100" value="${s.value}" data-i="${i}" data-k="value" />
+      <div class="val">${s.value}</div>
+      <button class="secondary" data-i="${i}" data-act="del">✕</button>
+    `;
+    skillsList.appendChild(row);
+  });
+  updateMeta();
+  drawRadar();
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));}
+function updateMeta(){
+  const n = state.skills.length;
+  skillCountEl.textContent = `${n} skill${n!==1?'s':''}`;
+  const avg = n? Math.round(state.skills.reduce((a,s)=>a+s.value,0)/n):0;
+  avgBadge.textContent = `Avg ${avg}`;
+}
+skillsList.addEventListener('input', e=>{
+  const el = e.target;
+  const i = Number(el.dataset.i);
+  const k = el.dataset.k;
+  if(Number.isNaN(i)) return;
+  if(k==='name'){
+    state.skills[i].name = el.value;
+  }else if(k==='value'){
+    state.skills[i].value = Number(el.value);
+    el.parentElement.querySelector('.val').textContent = el.value;
+  }
+  normalize();
+  renderForm();
+  saveToURL();
+});
+skillsList.addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-act="del"]');
+  if(btn){
+    const i = Number(btn.dataset.i);
+    state.skills.splice(i,1);
+    renderForm();
+    saveToURL();
+  }
+});
+nameInput.addEventListener('input', e=>{
+  state.name = e.target.value;
+  saveToURL();
+  drawRadar();
+});
+
+$('#addSkillBtn').addEventListener('click', ()=>{
+  state.skills.push({name:'New Skill',value:50});
+  renderForm();
+  saveToURL();
+});
+$('#clearBtn').addEventListener('click', ()=>{
+  if(confirm('Clear all skills?')){ state.skills=[]; renderForm(); saveToURL(); }
+});
+$('#resetBtn').addEventListener('click', ()=>{
+  location.hash='';
+  state={name:'',skills:[]};
+  renderForm();
+});
+$('#shuffleBtn').addEventListener('click', ()=>{
+  const demos=['JavaScript','Python','Design','Leadership','Testing','DevOps','UX','Data','Writing','Public Speaking'];
+  state.skills = demos.map(n=>({name:n,value:Math.floor(Math.random()*101)}));
+  renderForm(); saveToURL();
+});
+$('#shareBtn').addEventListener('click', async ()=>{
+  await navigator.clipboard.writeText(location.href);
+  $('#shareBtn').textContent='Copied!';
+  setTimeout(()=>$('#shareBtn').textContent='Copy Link',1500);
+});
+$('#downloadBtn').addEventListener('click', ()=>{
+  const link = document.createElement('a');
+  link.download = (state.name||'skill-radar')+'.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+function drawRadar(){
+  const w = canvas.width, h = canvas.height;
+  const cx = w/2, cy = h/2;
+  const maxR = Math.min(w,h)*0.38;
+  ctx.clearRect(0,0,w,h);
+  // background grid
+  ctx.save();
+  ctx.translate(cx,cy);
+  const n = state.skills.length;
+  if(n===0){
+    ctx.restore();
+    drawEmpty();
+    return;
+  }
+  // grid circles
+  ctx.strokeStyle = 'rgba(255,255,255,.06)';
+  ctx.lineWidth = 1;
+  for(let i=1;i<=5;i++){
+    ctx.beginPath();
+    ctx.arc(0,0,maxR*i/5,0,Math.PI*2);
+    ctx.stroke();
+  }
+  // axes
+  ctx.strokeStyle = 'rgba(255,255,255,.10)';
+  for(let i=0;i<n;i++){
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(Math.cos(a)*maxR, Math.sin(a)*maxR);
+    ctx.stroke();
+    // labels
+    const lr = maxR*1.08;
+    const lx = Math.cos(a)*lr, ly = Math.sin(a)*lr;
+    ctx.fillStyle = getContrast();
+    ctx.font = '13px system-ui';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(state.skills[i].name, lx, ly);
+  }
+  // polygon
+  ctx.beginPath();
+  state.skills.forEach((s,i)=>{
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    const r = (s.value/100)*maxR;
+    const x = Math.cos(a)*r, y = Math.sin(a)*r;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(-maxR,-maxR,maxR,maxR);
+  grad.addColorStop(0,'rgba(122,162,255,.35)');
+  grad.addColorStop(1,'rgba(167,139,250,.35)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(122,162,255,.9)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // points
+  ctx.fillStyle = '#fff';
+  state.skills.forEach((s,i)=>{
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    const r = (s.value/100)*maxR;
+    const x = Math.cos(a)*r, y = Math.sin(a)*r;
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fill();
+  });
+  // name title
+  if(state.name){
+    ctx.fillStyle = '#e8ecff';
+    ctx.font = 'bold 22px system-ui';
+    ctx.textAlign='center';
+    ctx.fillText(state.name, 0, -maxR - 40);
+  }
+  ctx.restore();
+}
+function getContrast(){return '#c9d2ff'}
+function drawEmpty(){
+  ctx.fillStyle = '#9aa3c7';
+  ctx.font = '16px system-ui';
+  ctx.textAlign='center';
+  ctx.fillText('Add skills to see your radar', canvas.width/2, canvas.height/2);
+}
+
+// init
+loadFromURL();
+if(state.skills.length===0){
+  state.skills = [
+    {name:'JavaScript',value:80},
+    {name:'Design',value:65},
+    {name:'Leadership',value:70}
+  ];
+}
+renderForm();
+saveToURL();
+</script>
+</body>
+</html>

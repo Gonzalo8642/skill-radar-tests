@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Card — Radar</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0b0e14;
+    --surface:   #131720;
+    --card-bg:   #171c27;
+    --gold:      #d4a853;
+    --gold-dim:  #8a6d32;
+    --gold-glow: rgba(212,168,83,.25);
+    --accent:    #6c8cff;
+    --accent2:   #a78bfa;
+    --text:      #e8e6e1;
+    --text-dim:  #8a8f9a;
+    --border:    #252a36;
+    --radius:    16px;
+  }
+
+  html { font-size: 16px; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(212,168,83,.07) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 50% at 80% 100%, rgba(108,140,255,.05) 0%, transparent 60%);
+  }
+
+  /* ── Header ── */
+  .site-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  .site-header h1 {
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    letter-spacing: .08em;
+    background: linear-gradient(135deg, var(--gold), #f0d48a, var(--gold-dim));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .site-header p {
+    color: var(--text-dim);
+    font-size: .85rem;
+    margin-top: .3rem;
+    letter-spacing: .04em;
+  }
+
+  /* ── Card ── */
+  .card {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card-bg);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: var(--radius);
+    box-shadow:
+      0 0 40px rgba(212,168,83,.08),
+      0 20px 60px rgba(0,0,0,.45);
+    overflow: hidden;
+    position: relative;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    pointer-events: none;
+    background:
+      linear-gradient(160deg, rgba(212,168,83,.06) 0%, transparent 40%),
+      linear-gradient(200deg, rgba(108,140,255,.04) 0%, transparent 50%);
+  }
+
+  /* ── Card top bar ── */
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.4rem .6rem;
+    position: relative;
+    z-index: 1;
+  }
+  .card-top .badge {
+    font-family: 'Cinzel', serif;
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(212,168,83,.1);
+    border: 1px solid rgba(212,168,83,.25);
+    padding: .25rem .7rem;
+    border-radius: 999px;
+  }
+  .card-top .rarity {
+    font-size: .7rem;
+    color: var(--text-dim);
+    letter-spacing: .06em;
+  }
+
+  /* ── Card body ── */
+  .card-body {
+    padding: .4rem 1.4rem 1.4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .player-name {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.3rem, 3.5vw, 1.7rem);
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: .2rem;
+    color: var(--text);
+  }
+  .player-title {
+    text-align: center;
+    font-size: .78rem;
+    color: var(--text-dim);
+    letter-spacing: .06em;
+    margin-bottom: 1.2rem;
+  }
+
+  /* ── Chart wrapper ── */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto 1.4rem;
+    aspect-ratio: 1 / 1;
+  }
+  .chart-wrap canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* ── Skill rows ── */
+  .skills-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem 1rem;
+  }
+  .skill-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .45rem .6rem;
+    background: rgba(255,255,255,.025);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color .2s;
+  }
+  .skill-row:hover { border-color: var(--gold-dim); }
+  .skill-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .skill-name {
+    flex: 1;
+    font-size: .78rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .skill-val {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--gold);
+    min-width: 1.4em;
+    text-align: right;
+  }
+
+  /* ── Footer actions ── */
+  .card-footer {
+    display: flex;
+    gap: .5rem;
+    padding: .8rem 1.4rem 1rem;
+    position: relative;
+    z-index: 1;
+    flex-wrap: wrap;
+  }
+  .btn {
+    flex: 1;
+    min-width: 120px;
+    padding: .55rem .8rem;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .2s;
+    text-decoration: none;
+    text-align: center;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+    color: #0b0e14;
+    border-color: var(--gold);
+  }
+  .btn-primary:hover { box-shadow: 0 0 20px var(--gold-glow); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+  }
+  .btn-ghost:hover { border-color: var(--gold-dim); color: var(--text); }
+
+  /* ── Editor panel ── */
+  .editor-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-bottom: 1.5rem;
+    padding: .4rem .9rem;
+    background: rgba(212,168,83,.08);
+    border: 1px solid rgba(212,168,83,.2);
+    border-radius: 999px;
+    color: var(--gold);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .editor-toggle:hover { background: rgba(212,168,83,.15); }
+
+  .editor-panel {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem;
+    margin-bottom: 2rem;
+    display: none;
+  }
+  .editor-panel.open { display: block; }
+  .editor-panel h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--gold);
+    letter-spacing: .06em;
+  }
+  .field { margin-bottom: .9rem; }
+  .field label {
+    display: block;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: .3rem;
+  }
+  .field input, .field textarea {
+    width: 100%;
+    padding: .55rem .75rem;
+    font-size: .85rem;
+    font-family: 'Inter', sans-serif;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--gold-dim); }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field .hint {
+    font-size: .68rem;
+    color: var(--text-dim);
+    margin-top: .25rem;
+  }
+  .btn-block {
+    width: 100%;
+    padding: .65rem;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+    color: #0b0e14;
+    transition: box-shadow .2s;
+  }
+  .btn-block:hover { box-shadow: 0 0 24px var(--gold-glow); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    background: var(--surface);
+    border: 1px solid var(--gold-dim);
+    color: var(--text);
+    padding: .6rem 1.2rem;
+    border-radius: 10px;
+    font-size: .8rem;
+    font-weight: 500;
+    opacity: 0;
+    transition: all .35s ease;
+    pointer-events: none;
+    z-index: 99;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    body { padding: 1.2rem .6rem 3rem; }
+    .card-body { padding: .3rem .9rem 1rem; }
+    .card-top, .card-footer { padding-left: .9rem; padding-right: .9rem; }
+    .skills-list { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Editor -->
+<button class="editor-toggle" id="editorToggle" onclick="toggleEditor()">✦ Edit Card</button>
+
+<div class="editor-panel" id="editorPanel">
+  <h2>Build Your Card</h2>
+  <div class="field">
+    <label for="inputName">Name</label>
+    <input type="text" id="inputName" placeholder="Your name or alias">
+  </div>
+  <div class="field">
+    <label for="inputTitle">Title (optional)</label>
+    <input type="text" id="inputTitle" placeholder="e.g. Full-Stack Wizard, Data Alchemist">
+  </div>
+  <div class="field">
+    <label for="inputSkills">Skills &amp; Ratings</label>
+    <textarea id="inputSkills" placeholder="One per line:&#10;JavaScript: 9&#10;Python: 7&#10;React: 8"></textarea>
+    <div class="hint">Format: SkillName: Rating (1–10). One skill per line.</div>
+  </div>
+  <button class="btn-block" onclick="applySkills()">Generate Card</button>
+</div>
+
+<!-- Header -->
+<header class="site-header">
+  <h1>Skill Card</h1>
+  <p>Your abilities, mapped.</p>
+</header>
+
+<!-- Card -->
+<div class="card">
+  <div class="card-top">
+    <span class="badge">Skill Radar</span>
+    <span class="rarity" id="rarityLabel">—</span>
+  </div>
+  <div class="card-body">
+    <div class="player-name" id="displayName">—</div>
+    <div class="player-title" id="displayTitle"></div>
+    <div class="chart-wrap">
+      <canvas id="radarCanvas"></canvas>
+    </div>
+    <div class="skills-list" id="skillsList"></div>
+  </div>
+  <div class="card-footer">
+    <button class="btn btn-primary" onclick="copyLink()">Copy Link</button>
+    <button class="btn btn-ghost" onclick="resetCard()">New Card</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── State ── */
+let radarChart = null;
+
+const COLORS = [
+  '#d4a853','#6c8cff','#a78bfa','#34d399','#f472b6',
+  '#fb923c','#38bdf8','#facc15','#c084fc','#4ade80'
+];
+
+/* ── URL encoding ── */
+function encodeSkills(skills) {
+  return skills.map(s => encodeURIComponent(s.name) + ':' + s.value).join(',');
+}
+function decodeSkills(str) {
+  if (!str) return [];
+  return str.split(',').map(pair => {
+    const [name, val] = pair.split(':');
+    return { name: decodeURIComponent(name).trim(), value: Math.max(1, Math.min(10, parseInt(val) || 5)) };
+  }).filter(s => s.name);
+}
+
+function buildURL(name, title, skills) {
+  const params = new URLSearchParams();
+  if (name) params.set('n', name);
+  if (title) params.set('t', title);
+  if (skills.length) params.set('s', encodeSkills(skills));
+  return window.location.pathname + '?' + params.toString();
+}
+
+function parseURL() {
+  const qs = new URLSearchParams(window.location.search);
+  const name = qs.get('n') || '';
+  const title = qs.get('t') || '';
+  const skills = decodeSkills(qs.get('s') || '');
+  return { name, title, skills };
+}
+
+/* ── Rarity ── */
+function calcRarity(skills) {
+  if (!skills.length) return { label: '—', color: 'var(--text-dim)' };
+  const avg = skills.reduce((a, b) => a + b.value, 0) / skills.length;
+  if (avg >= 8.5) return { label: 'LEGENDARY', color: '#f59e0b' };
+  if (avg >= 7)   return { label: 'EPIC',     color: '#a78bfa' };
+  if (avg >= 5.5)  return { label: 'RARE',    color: '#6c8cff' };
+  if (avg >= 4)    return { label: 'UNCOMMON',color: '#34d399' };
+  return { label: 'COMMON', color: '#8a8f9a' };
+}
+
+/* ── Render ── */
+function render(data) {
+  const { name, title, skills } = data;
+
+  document.getElementById('displayName').textContent = name || 'Unnamed Card';
+  document.getElementById('displayTitle').textContent = title || '';
+
+  const rarity = calcRarity(skills);
+  const labelEl = document.getElementById('rarityLabel');
+  labelEl.textContent = rarity.label;
+  labelEl.style.color = rarity.color;
+
+  /* Radar chart */
+  const ctx = document.getElementById('radarCanvas').getContext('2d');
+  if (radarChart) radarChart.destroy();
+
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: skills.map(s => s.name),
+      datasets: [{
+        label: 'Skill Level',
+        data: skills.map(s => s.value),
+        backgroundColor: 'rgba(212,168,83,.15)',
+        borderColor: 'rgba(212,168,83,.7)',
+        borderWidth: 2,
+        pointBackgroundColor: 'rgba(212,168,83,1)',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      scales: {
+        r: {
+          beginAtZero: true,
+          max: 10,
+          min: 0,
+          ticks: {
+            stepSize: 2,
+            color: 'rgba(255,255,255,.2)',
+            backdropColor: 'transparent',
+            font: { size: 10 },
+          },
+          grid: { color: 'rgba(255,255,255,.07)' },
+          angleLines: { color: 'rgba(255,255,255,.07)' },
+          pointLabels: {
+            color: 'rgba(255,255,255,.7)',
+            font: { size: 11, weight: '500' },
+          },
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(19,23,32,.95)',
+          titleColor: '#d4a853',
+          bodyColor: '#e8e6e1',
+          borderColor: 'rgba(212,168,83,.3)',
+          borderWidth: 1,
+          cornerRadius: 8,
+          padding: 10,
+        }
+      },
+      animation: { duration: 800, easing: 'easeOutQuart' },
+    }
+  });
+
+  /* Skill rows */
+  const list = document.getElementById('skillsList');
+  list.innerHTML = skills.map((s, i) => `
+    <div class="skill-row">
+      <span class="skill-dot" style="background:${COLORS[i % COLORS.length]}"></span>
+      <span class="skill-name" title="${s.name}">${s.name}</span>
+      <span class="skill-val">${s.value}</span>
+    </div>
+  `).join('');
+
+  /* Editor fields */
+  document.getElementById('inputName').value = name;
+  document.getElementById('inputTitle').value = title;
+  document.getElementById('inputSkills').value = skills.map(s => `${s.name}: ${s.value}`).join('\n');
+}
+
+/* ── Actions ── */
+function toggleEditor() {
+  document.getElementById('editorPanel').classList.toggle('open');
+}
+
+function applySkills() {
+  const name = document.getElementById('inputName').value.trim();
+  const title = document.getElementById('inputTitle').value.trim();
+  const raw = document.getElementById('inputSkills').value.trim();
+  const lines = raw.split('\n').filter(l => l.trim());
+  const skills = lines.map(line => {
+    const parts = line.split(/[:：]/).map(p => p.trim());
+    if (parts.length < 2) return null;
+    const value = Math.max(1, Math.min(10, parseInt(parts.pop()) || 5));
+    return { name: parts.join(':'), value };
+  }).filter(Boolean);
+
+  if (!skills.length) { toast('Add at least one skill'); return; }
+
+  const url = buildURL(name, title, skills);
+  history.replaceState(null, '', url);
+  render(parseURL());
+  document.getElementById('editorPanel').classList.remove('open');
+  toast('Card updated!');
+}
+
+function copyLink() {
+  const url = window.location.href;
+  navigator.clipboard.writeText(url).then(() => toast('Link copied!')).catch(() => toast('Copy the URL manually'));
+}
+
+function resetCard() {
+  history.replaceState(null, '', window.location.pathname);
+  render({ name: '', title: '', skills: [] });
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputTitle').value = '';
+  document.getElementById('inputSkills').value = '';
+  toast('Card cleared');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ── Init ── */
+render(parseURL());
+</script>
+</body>
+</html>

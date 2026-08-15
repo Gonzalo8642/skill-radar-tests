@@ -1,0 +1,755 @@
+/* ============================================================
+   Skill Radar — holo trading-card theme
+   ============================================================ */
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --bg: #07080d;
+  --panel: rgba(255, 255, 255, 0.035);
+  --panel-border: rgba(255, 255, 255, 0.09);
+  --field-bg: #0c0e17;
+  --field-border: rgba(255, 255, 255, 0.13);
+  --text: #eef0f8;
+  --muted: #9aa0b5;
+  --faint: #666d84;
+  --c1: #22d3ee;
+  --c2: #a78bfa;
+  --c3: #f472b6;
+  --glow: rgba(167, 139, 250, 0.5);
+  --radius: 16px;
+  --font: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1100px 700px at 82% -10%, rgba(124, 58, 237, 0.16), transparent 60%),
+    radial-gradient(900px 620px at -10% 112%, rgba(34, 211, 238, 0.1), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* faint dot grid, faded toward the edges */
+.bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 25%, transparent 78%);
+}
+
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+
+.view {
+  position: relative;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+/* ---------- editor header ---------- */
+
+.editor-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+}
+
+.logo__diamond {
+  background: linear-gradient(135deg, var(--c1), var(--c2), var(--c3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 17px;
+}
+
+.logo__tag {
+  font-size: 12.5px;
+  color: var(--faint);
+  letter-spacing: 0.04em;
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 26px;
+  align-items: start;
+}
+
+/* ---------- panels ---------- */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 24px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 20px 50px -30px rgba(0, 0, 0, 0.8);
+}
+
+.form-panel h1 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sub {
+  margin: 0 0 22px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.preview-panel {
+  position: sticky;
+  top: 20px;
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.preview-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--c1);
+  border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent);
+  background: color-mix(in srgb, var(--c1) 10%, transparent);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   Form controls
+   ============================================================ */
+
+.field { margin-bottom: 20px; }
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.text-input {
+  width: 100%;
+  font: 500 15px/1.4 var(--font);
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%),
+    var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 8px -4px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.text-input::placeholder { color: var(--faint); }
+
+.text-input:hover { border-color: rgba(255, 255, 255, 0.24); }
+
+.text-input:focus {
+  outline: none;
+  border-color: var(--c1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 0 0 3px rgba(34, 211, 238, 0.18),
+    0 0 0 3px color-mix(in srgb, var(--c1) 22%, transparent);
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* ---------- skills ---------- */
+
+.skills-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.skills-head .label { margin-bottom: 0; }
+
+#skill-rows { margin-top: 12px; }
+
+.skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 160px) 2.4ch 34px;
+  grid-template-areas: "name range val remove";
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.skill-row:hover,
+.skill-row:focus-within {
+  border-color: color-mix(in srgb, var(--c1) 40%, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.skill-name { grid-area: name; min-width: 0; }
+
+.skill-name {
+  font: 500 14px/1.3 var(--font);
+  color: var(--text);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.skill-name::placeholder { color: var(--faint); }
+
+.skill-name:focus {
+  outline: none;
+  border-color: var(--c1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c1) 20%, transparent);
+}
+
+.skill-val {
+  grid-area: val;
+  font: 600 13px var(--mono);
+  color: var(--c1);
+  text-align: center;
+}
+
+.skill-remove {
+  grid-area: remove;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--faint);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.skill-remove:hover {
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.1);
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+/* ---------- range slider ---------- */
+
+.skill-range {
+  grid-area: range;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--c1),
+    var(--c2) var(--fill, 50%),
+    rgba(255, 255, 255, 0.12) var(--fill, 50%)
+  );
+  cursor: pointer;
+}
+
+.skill-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--c1);
+  box-shadow: 0 0 10px var(--glow);
+  cursor: grab;
+}
+
+.skill-range::-webkit-slider-thumb:active { cursor: grabbing; }
+
+.skill-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.skill-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--c1);
+  box-shadow: 0 0 10px var(--glow);
+  cursor: grab;
+}
+
+.skill-range::-moz-range-track {
+  height: 6px;
+  border-radius: 4px;
+  background: transparent;
+}
+
+/* ---------- theme swatches ---------- */
+
+.swatches { display: flex; gap: 10px; }
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.swatch:hover { transform: scale(1.12); }
+
+.swatch[aria-pressed="true"] {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16), 0 0 14px var(--glow);
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font: 600 14px/1 var(--font);
+  letter-spacing: 0.01em;
+  border-radius: 12px;
+  padding: 13px 20px;
+  color: var(--text);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn--primary {
+  background: linear-gradient(120deg, var(--c1), var(--c2) 60%, var(--c3));
+  background-size: 150% 100%;
+  color: #0a0c13;
+  box-shadow: 0 10px 26px -10px var(--glow);
+}
+
+.btn--primary:hover {
+  background-position: 90% 0;
+  box-shadow: 0 12px 32px -8px var(--glow);
+}
+
+.btn--ghost {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.btn--ghost:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btn--small {
+  padding: 9px 13px;
+  font-size: 13px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--c1) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent);
+  color: var(--c1);
+}
+
+.btn--small:hover { background: color-mix(in srgb, var(--c1) 20%, transparent); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.status {
+  min-height: 20px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c1);
+  transition: opacity 0.3s ease;
+}
+
+/* ============================================================
+   The card
+   ============================================================ */
+
+.card-stage {
+  width: min(100%, 430px);
+  margin: 0 auto;
+}
+
+.card {
+  --angle: 0deg;
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  padding: 3px;
+  box-shadow:
+    0 0 46px -14px var(--glow),
+    0 34px 70px -34px rgba(0, 0, 0, 0.9);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 60px -12px var(--glow),
+    0 40px 80px -34px rgba(0, 0, 0, 0.95);
+}
+
+/* animated iridescent foil border */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--angle),
+    var(--c1), var(--c2), var(--c3), var(--c2), var(--c1)
+  );
+  animation: foil 9s linear infinite;
+}
+
+@keyframes foil {
+  to { --angle: 360deg; }
+}
+
+.card__inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 17px;
+  overflow: hidden;
+  background:
+    radial-gradient(130% 55% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 62%),
+    linear-gradient(165deg, #151827 0%, #0c0e18 55%, #0a0b12 100%);
+  padding: 18px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  aspect-ratio: 5 / 7;
+}
+
+/* subtle diagonal sheen across the card face */
+.card__inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.045) 45%,
+    rgba(255, 255, 255, 0.02) 55%,
+    transparent 70%
+  );
+}
+
+.card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card__brand {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--faint);
+}
+
+.card__serial {
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.card__identity { min-height: 52px; }
+
+.card__name {
+  margin: 0;
+  font-size: clamp(21px, 6.4vw, 27px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  background: linear-gradient(92deg, var(--c1) 5%, var(--c2) 55%, var(--c3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  overflow-wrap: anywhere;
+}
+
+.card__title {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.card__chart {
+  flex: 1 1 auto;
+  min-height: 96px;
+  position: relative;
+}
+
+.card__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.card__skills {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--c1) 45%, transparent) transparent;
+  padding-right: 2px;
+}
+
+.card__skills::-webkit-scrollbar { width: 4px; }
+.card__skills::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c1) 45%, transparent);
+}
+.card__skills::-webkit-scrollbar-track { background: transparent; }
+
+.skill-line {
+  flex: none;
+  height: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(44px, 46%) 2ch;
+  gap: 8px;
+  align-items: center;
+}
+
+.skill-line__name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skill-line__bar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.skill-line__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--c1), var(--c2));
+  box-shadow: 0 0 8px var(--glow);
+}
+
+.skill-line__val {
+  font: 600 11px var(--mono);
+  color: var(--muted);
+  text-align: right;
+}
+
+.card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 500 10px var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.card__footer .peak { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============================================================
+   Radar chart (SVG)
+   ============================================================ */
+
+.radar { display: block; width: 100%; height: 100%; }
+
+.radar__grid { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+.radar__grid--outer { stroke: rgba(255, 255, 255, 0.17); }
+.radar__spoke { stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
+
+.radar__label {
+  fill: var(--muted);
+  font-family: var(--font);
+  font-weight: 500;
+}
+
+.radar__data {
+  fill: url(#radarGrad);
+  fill-opacity: 0.3;
+  stroke: url(#radarGrad);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px var(--glow));
+  transform-origin: 220px 200px;
+  animation: radarIn 0.8s cubic-bezier(0.18, 0.89, 0.32, 1.18) both;
+}
+
+.radar__dot {
+  fill: #fff;
+  stroke: var(--c1);
+  stroke-width: 2;
+  animation: dotIn 0.45s 0.5s ease both;
+}
+
+@keyframes radarIn {
+  from { transform: scale(0); opacity: 0; }
+}
+
+@keyframes dotIn {
+  from { opacity: 0; }
+}
+
+/* ============================================================
+   Card view (shared link landing)
+   ============================================================ */
+
+#card-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 40px;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+#card-view .status { text-align: center; margin: -6px 0 0; }
+
+.share-note {
+  max-width: 420px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--faint);
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+
+@media (max-width: 960px) {
+  .editor-layout { grid-template-columns: 1fr; }
+  .preview-panel { position: static; }
+  .card-stage--preview { max-width: 400px; }
+}
+
+@media (max-width: 600px) {
+  .view { padding: 18px 14px 48px; }
+  .panel { padding: 18px 16px; }
+  .editor-header { margin-bottom: 16px; }
+  .logo__tag { display: none; }
+
+  .skill-row {
+    grid-template-columns: minmax(0, 1fr) 2.4ch 34px;
+    grid-template-areas:
+      "name val remove"
+      "range range range";
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .actions { flex-direction: column; }
+  .actions .btn { width: 100%; }
+
+  .card-actions { width: 100%; }
+  .card-actions .btn { flex: 1 1 auto; }
+
+  #card-view { gap: 16px; padding-top: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card::before { animation: none; }
+  .radar__data, .radar__dot { animation: none; }
+  .card, .swatch, .btn { transition: none; }
+}
